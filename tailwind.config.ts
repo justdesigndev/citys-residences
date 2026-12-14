@@ -3,7 +3,8 @@ import type { Config } from 'tailwindcss'
 import aspectRatio from '@tailwindcss/aspect-ratio'
 import animate from 'tailwindcss-animate'
 import typography from '@tailwindcss/typography'
-import { breakpoints, colors } from './styles/config.mjs'
+import plugin from 'tailwindcss/plugin'
+import { breakpoints, colors, mediaQueries } from './styles/config.mjs'
 
 const config: Config = {
   darkMode: ['class'],
@@ -260,7 +261,16 @@ const config: Config = {
       },
     },
   },
-  plugins: [aspectRatio, animate, typography],
+  plugins: [
+    aspectRatio,
+    animate,
+    typography,
+    // A variant rather than a screen: non-min-width screens would disable
+    // Tailwind's max-* variants.
+    plugin(({ addVariant }) => {
+      addVariant('hero-landscape', `@media ${mediaQueries.heroLandscape}`)
+    }),
+  ],
   future: {
     hoverOnlyWhenSupported: true,
   },
