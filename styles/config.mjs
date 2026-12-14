@@ -51,11 +51,12 @@ const breakpoints = {
 // Media queries shared between CSS (Tailwind variants) and JS (matchMedia,
 // <source media>), so both always agree.
 const mediaQueries = {
-  // Hero video: the wide (16:9) cut plays on screens held sideways that are at
-  // least tablet-wide; everything else gets the portrait (9:16) cut. Width
-  // alone misfires on iPads (a 13" iPad Pro is 1376px wide in landscape but
-  // 1032px in portrait), so the cut follows the screen's shape instead.
-  heroLandscape: '(orientation: landscape) and (min-width: 1024px)',
+  // Hero video: the wide (16:9) cut plays on every screen held sideways,
+  // phones included; on a sideways phone the 9:16 cut showed only about a
+  // quarter of its height. Width alone misfires on iPads (a 13" iPad Pro is
+  // 1376px wide in landscape but 1032px in portrait), so the cut follows the
+  // screen's shape instead.
+  heroLandscape: '(orientation: landscape)',
   // Hero video: the tablet (3:4) cut plays on screens held upright that are at
   // least as wide as the smallest iPad (an iPad mini is 744px wide in
   // portrait); the 9:16 cut cropped about a quarter of its height on them.
