@@ -50,6 +50,16 @@ export const useVideoAutoplay = ({
     [videoRef]
   )
 
+  // Re-run source selection (re-checks every <source media>) and hide the
+  // video until the new source plays, so the poster shows meanwhile.
+  const reload = useCallback(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    setHasPlayed(false)
+    video.load()
+  }, [videoRef])
+
   // Reload only when the sources actually change after the initial mount.
   // The initial load is already driven by `preload`/`autoplay` in the SSR
   // HTML; calling load() over it aborts Safari's in-flight fetch and stalls
@@ -66,13 +76,9 @@ export const useVideoAutoplay = ({
       dependencies.some((dep, i) => !Object.is(dep, prev[i]))
     if (!changed) return
 
-    const video = videoRef.current
-    if (!video) return
-
-    setHasPlayed(false)
-    video.load()
+    reload()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoRef, ...dependencies])
+  }, [reload, ...dependencies])
 
   // Core video event handling
   useEffect(() => {
@@ -139,5 +145,5 @@ export const useVideoAutoplay = ({
     }
   }, [attemptPlay])
 
-  return { hasPlayed, attemptPlay }
+  return { hasPlayed, attemptPlay, reload }
 }
