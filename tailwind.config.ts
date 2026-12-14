@@ -269,6 +269,7 @@ const config: Config = {
     // Tailwind's max-* variants.
     plugin(({ addVariant }) => {
       addVariant('hero-landscape', `@media ${mediaQueries.heroLandscape}`)
+      addVariant('hero-tablet', `@media ${mediaQueries.heroTablet}`)
     }),
   ],
   future: {
