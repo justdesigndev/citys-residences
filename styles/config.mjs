@@ -56,6 +56,17 @@ const mediaQueries = {
   // alone misfires on iPads (a 13" iPad Pro is 1376px wide in landscape but
   // 1032px in portrait), so the cut follows the screen's shape instead.
   heroLandscape: '(orientation: landscape) and (min-width: 1024px)',
+  // Hero video: the tablet (3:4) cut plays on screens held upright that are at
+  // least as wide as the smallest iPad (an iPad mini is 744px wide in
+  // portrait); the 9:16 cut cropped about a quarter of its height on them.
+  // Phones stay well under this (the widest are ~440px). Width is the main
+  // test, not aspect ratio, because a phone's ratio shifts as Safari's toolbar
+  // collapses on scroll, which would restart the video mid-scroll. The ratio
+  // floor only keeps out tall screens that are wide enough: phones in
+  // "desktop site" mode (~980px, ratio ~0.46) and portrait monitors (~0.56),
+  // where 9:16 fits better. The narrowest iPad, the mini, is ~0.66.
+  heroTablet:
+    '(orientation: portrait) and (min-width: 700px) and (min-aspect-ratio: 5/8)',
 }
 
 const screens = {

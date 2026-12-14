@@ -8,8 +8,10 @@ import React, { useEffect, useRef } from 'react'
 
 type HeroVideoProps = {
   desktopVideoId?: string
+  tabletVideoId?: string
   mobileVideoId?: string
   desktopPoster: string
+  tabletPoster?: string
   mobilePoster: string
 }
 
@@ -23,23 +25,26 @@ const SOURCE_SWAP_DELAY_MS = 250
 
 const HeroVideo: React.FC<HeroVideoProps> = ({
   desktopVideoId,
+  tabletVideoId,
   mobileVideoId,
   desktopPoster,
+  tabletPoster,
   mobilePoster,
 }) => {
   const desktopSrc = desktopVideoId ? muxMp4(desktopVideoId) : undefined
+  const tabletSrc = tabletVideoId ? muxMp4(tabletVideoId) : undefined
   const mobileSrc = mobileVideoId ? muxMp4(mobileVideoId) : undefined
 
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const { hasPlayed, reload } = useVideoAutoplay({
     videoRef,
-    dependencies: [desktopVideoId, mobileVideoId],
+    dependencies: [desktopVideoId, tabletVideoId, mobileVideoId],
   })
 
   // A <video> checks its <source media> queries once, when it loads, and never
-  // again. Re-run the selection when the screen flips between landscape and
-  // portrait (an iPad rotating, a desktop window resized past the query) so
-  // the cut always matches the screen's shape.
+  // again. Re-run the selection when the screen changes shape (an iPad
+  // rotating, a desktop window resized past a query) so the cut always
+  // matches the screen.
   //
   // Also check once on mount: iPad Safari sometimes picks the source before a
   // freshly opened tab (or in-app browser) has its final size, and then keeps
@@ -49,13 +54,20 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
     const video = videoRef.current
     if (!video) return
 
-    const query = window.matchMedia(mediaQueries.heroLandscape)
+    const landscape = window.matchMedia(mediaQueries.heroLandscape)
+    const tablet = window.matchMedia(mediaQueries.heroTablet)
     let timeout: ReturnType<typeof setTimeout> | undefined
 
+    // Mirrors the <source> order below: first match wins.
+    const expectedSrc = () => {
+      if (landscape.matches) return desktopSrc
+      if (tabletSrc && tablet.matches) return tabletSrc
+      return mobileSrc
+    }
+
     const swapIfNeeded = () => {
-      const expected = query.matches ? desktopSrc : mobileSrc
       // Nothing to compare until the browser has chosen a source.
-      if (!video.currentSrc || video.currentSrc === expected) return
+      if (!video.currentSrc || video.currentSrc === expectedSrc()) return
       reload()
     }
 
@@ -64,7 +76,8 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
       timeout = setTimeout(swapIfNeeded, SOURCE_SWAP_DELAY_MS)
     }
 
-    query.addEventListener('change', handleChange)
+    landscape.addEventListener('change', handleChange)
+    tablet.addEventListener('change', handleChange)
 
     // Mount-time check, run only once the first source has data: calling
     // load() while Safari's initial fetch is in flight can stall playback.
@@ -73,10 +86,15 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
 
     return () => {
       clearTimeout(timeout)
-      query.removeEventListener('change', handleChange)
+      landscape.removeEventListener('change', handleChange)
+      tablet.removeEventListener('change', handleChange)
       video.removeEventListener('loadeddata', swapIfNeeded)
     }
-  }, [desktopSrc, mobileSrc, reload])
+  }, [desktopSrc, tabletSrc, mobileSrc, reload])
+
+  // The tablet poster shows only when there's a tablet cut to go with it;
+  // otherwise tablets keep the mobile poster, matching the mobile video.
+  const showTabletPoster = Boolean(tabletSrc && tabletPoster)
 
   return (
     <div className='relative h-screen w-full' aria-hidden='true'>
@@ -94,12 +112,19 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
         )}
       >
         {/* The first matching <source> wins: the wide cut for landscape
-            screens, then the portrait cut as the fallback for everything
-            else. */}
+            screens, the 3:4 cut for upright tablets, then the 9:16 cut as the
+            fallback for everything else. */}
         {desktopSrc && (
           <source
             src={desktopSrc}
             media={mobileSrc ? mediaQueries.heroLandscape : undefined}
+            type='video/mp4'
+          />
+        )}
+        {tabletSrc && mobileSrc && (
+          <source
+            src={tabletSrc}
+            media={mediaQueries.heroTablet}
             type='video/mp4'
           />
         )}
@@ -108,7 +133,8 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
       <Image
         className={cn(
           'absolute inset-0 z-20 h-full w-full object-cover object-bottom',
-          'block hero-landscape:hidden'
+          'block hero-landscape:hidden',
+          showTabletPoster && 'hero-tablet:hidden'
         )}
         src={mobilePoster}
         alt='Hero Video Poster'
@@ -118,6 +144,22 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
         priority
         quality={100}
       />
+      {showTabletPoster && tabletPoster && (
+        // No `priority`: it would preload this poster on every device. Lazy
+        // loading skips it while hidden, so only tablets download it.
+        <Image
+          className={cn(
+            'absolute inset-0 z-20 h-full w-full object-cover object-bottom',
+            'hidden hero-tablet:block'
+          )}
+          src={tabletPoster}
+          alt='Hero Video Poster'
+          fill
+          desktopSize='100vw'
+          mobileSize='100vw'
+          quality={100}
+        />
+      )}
       <Image
         className={cn(
           'absolute inset-0 z-20 h-full w-full object-cover object-bottom',
