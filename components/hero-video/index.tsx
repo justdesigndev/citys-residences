@@ -40,6 +40,10 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
   // again. Re-run the selection when the screen flips between landscape and
   // portrait (an iPad rotating, a desktop window resized past the query) so
   // the cut always matches the screen's shape.
+  //
+  // Also check once on mount: iPad Safari sometimes picks the source before a
+  // freshly opened tab (or in-app browser) has its final size, and then keeps
+  // the wrong cut for good. When the first pick was right this does nothing.
   useEffect(() => {
     if (!desktopSrc || !mobileSrc) return
     const video = videoRef.current
@@ -50,8 +54,7 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
 
     const swapIfNeeded = () => {
       const expected = query.matches ? desktopSrc : mobileSrc
-      // Empty until the browser has chosen a source; that choice already
-      // reflects the current orientation.
+      // Nothing to compare until the browser has chosen a source.
       if (!video.currentSrc || video.currentSrc === expected) return
       reload()
     }
@@ -62,9 +65,16 @@ const HeroVideo: React.FC<HeroVideoProps> = ({
     }
 
     query.addEventListener('change', handleChange)
+
+    // Mount-time check, run only once the first source has data: calling
+    // load() while Safari's initial fetch is in flight can stall playback.
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) swapIfNeeded()
+    else video.addEventListener('loadeddata', swapIfNeeded, { once: true })
+
     return () => {
       clearTimeout(timeout)
       query.removeEventListener('change', handleChange)
+      video.removeEventListener('loadeddata', swapIfNeeded)
     }
   }, [desktopSrc, mobileSrc, reload])
 
