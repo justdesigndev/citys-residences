@@ -17,6 +17,7 @@ import { FormTranslations } from '@/types'
 import { HideOnStand } from '@/components/variant-gate'
 import desktopPoster from '@/public/img/hero-thumbnail-desktop.webp'
 import mobilePoster from '@/public/img/hero-thumbnail-mobile.webp'
+import tabletPoster from '@/public/img/hero-thumbnail-tablet.webp'
 
 // import liveMorePoster from '@/public/img/thumbnail-live-more.jpg'
 // import livePeacefullyPoster from '@/public/img/thumbnail-live-peacefully.jpg'
@@ -44,8 +45,10 @@ export default async function Page({
         <ScaleOut>
           <HeroVideo
             desktopVideoId='aIymLwJxoLhGLit762y6YwJBOyeh3CQc00Co2xeFjz88'
+            tabletVideoId='zHyJW6Ax5QS02HaZDFDt9t4ei9R1iUMRYp8k3OCr00XuY'
             mobileVideoId='avf018H7n7gmUasIkYsPb2YEL7y35D02z6FG4oB9ijjnQ'
             desktopPoster={desktopPoster.src}
+            tabletPoster={tabletPoster.src}
             mobilePoster={mobilePoster.src}
           />
         </ScaleOut>
